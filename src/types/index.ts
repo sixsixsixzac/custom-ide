@@ -16,14 +16,38 @@ export interface OpenTab {
   dirty: boolean;
 }
 
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheCreationTokens?: number;
+  cacheReadTokens?: number;
+}
+
+export interface ToolCallDisplay {
+  id: string;
+  name: string;
+  input: unknown;
+  status: 'running' | 'done' | 'error';
+  result?: string;
+  previousContent?: string | null;
+  startedAt: number;
+  endedAt?: number;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   timestamp: number;
+  usage?: TokenUsage;
+  toolCalls?: ToolCallDisplay[];
 }
 
-export type AIProvider = 'openai' | 'anthropic' | 'google' | 'local';
+export type ChatMode = 'agent' | 'ask' | 'plan';
+
+export type Effort = 'low' | 'medium' | 'high' | 'extra-high' | 'max';
+
+export type AIProvider = 'anthropic';
 
 export type Theme = 'dark' | 'light' | 'high-contrast' | 'monokai' | 'dracula';
 
@@ -49,7 +73,7 @@ export interface AISettings {
   apiKey: string;
   baseUrl: string;
   model: string;
-  temperature: number;
+  effort: Effort;
   [key: string]: unknown;
 }
 

@@ -51,7 +51,7 @@ export function TerminalSession({ sessionId, active, onHandle }: TerminalSession
   const lineBufferRef = useRef<string>('');
 
   const rootPath = useFileStore((s) => s.rootPath);
-  const addMessage = useChatStore((s) => s.addMessage);
+  const addMessage = useChatStore((s) => s.addMessageToActive);
   const setUI = useSettingsStore((s) => s.setUI);
   const showChatPanel = useSettingsStore((s) => s.ui.showChatPanel);
   const [selection, setSelection] = useState<SelectionState | null>(null);

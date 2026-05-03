@@ -1,23 +1,36 @@
 import { create } from 'zustand';
+import { providerModels } from '@/lib/providerModels';
 import type { AISettings, UISettings } from '@/types';
 
 interface SettingsState {
   ai: AISettings;
   ui: UISettings;
   isSettingsOpen: boolean;
+  isHydrated: boolean;
   setAI: (ai: Partial<AISettings>) => void;
   setUI: (ui: Partial<UISettings>) => void;
   openSettings: () => void;
   closeSettings: () => void;
+  hydrate: () => Promise<void>;
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+function sanitizeAI(raw: Partial<AISettings>, current: AISettings): AISettings {
+  const merged = { ...current, ...raw };
+  merged.provider = 'anthropic';
+  const validModels = providerModels.anthropic;
+  if (!validModels.includes(merged.model)) {
+    merged.model = validModels[0];
+  }
+  return merged;
+}
+
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   ai: {
-    provider: 'openai',
+    provider: 'anthropic',
     apiKey: '',
     baseUrl: '',
-    model: 'gpt-4o-mini',
-    temperature: 0.7,
+    model: 'claude-opus-4-7',
+    effort: 'medium',
   },
   ui: {
     sidebarWidth: 35,
@@ -31,8 +44,30 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     showTerminal: true,
   },
   isSettingsOpen: false,
-  setAI: (ai) => set((state) => ({ ai: { ...state.ai, ...ai } })),
+  isHydrated: false,
+  setAI: (ai) => set((state) => ({ ai: sanitizeAI(ai, state.ai) })),
   setUI: (ui) => set((state) => ({ ui: { ...state.ui, ...ui } })),
   openSettings: () => set({ isSettingsOpen: true }),
   closeSettings: () => set({ isSettingsOpen: false }),
+  hydrate: async () => {
+    if (get().isHydrated) return;
+    if (typeof window === 'undefined' || !window.electronAPI) {
+      set({ isHydrated: true });
+      return;
+    }
+    try {
+      const [persistedUI, persistedAI] = await Promise.all([
+        window.electronAPI.settings.getUI?.() ?? Promise.resolve({}),
+        window.electronAPI.settings.getAI?.() ?? Promise.resolve({}),
+      ]);
+      set((state) => ({
+        ui: { ...state.ui, ...(persistedUI as Partial<UISettings>) },
+        ai: sanitizeAI(persistedAI as Partial<AISettings>, state.ai),
+        isHydrated: true,
+      }));
+    } catch (error) {
+      console.error('Failed to hydrate settings:', error);
+      set({ isHydrated: true });
+    }
+  },
 }));

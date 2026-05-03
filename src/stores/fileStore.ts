@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { FileNode } from '@/types';
+import { useEditorStore } from './editorStore';
 
 interface FileState {
   rootPath: string | null;
@@ -7,11 +8,13 @@ interface FileState {
   tree: FileNode[];
   expanded: Record<string, boolean>;
   loading: Record<string, boolean>;
+  fileIndex: string[];
   openFolder: () => Promise<void>;
   loadRecent: () => Promise<void>;
   closeFolder: () => Promise<void>;
   toggleExpand: (path: string) => Promise<void>;
   refresh: () => Promise<void>;
+  refreshFileIndex: () => Promise<void>;
 }
 
 function entriesToNodes(entries: { name: string; path: string; type: 'file' | 'folder' }[]): FileNode[] {
@@ -42,6 +45,7 @@ export const useFileStore = create<FileState>((set, get) => ({
   tree: [],
   expanded: {},
   loading: {},
+  fileIndex: [],
 
   openFolder: async () => {
     const api = window.electronAPI;
@@ -65,9 +69,12 @@ export const useFileStore = create<FileState>((set, get) => ({
       tree: [rootNode],
       expanded: { [result.folderPath]: true },
       loading: {},
+      fileIndex: [],
     });
     api.fs.watch(result.folderPath).catch(() => undefined);
     api.settings.setRecentFolder(result.folderPath).catch(() => undefined);
+    void useEditorStore.getState().loadProjectTabs(result.folderPath);
+    void get().refreshFileIndex();
   },
 
   loadRecent: async () => {
@@ -92,8 +99,11 @@ export const useFileStore = create<FileState>((set, get) => ({
         tree: [rootNode],
         expanded: { [recent]: true },
         loading: {},
+        fileIndex: [],
       });
       api.fs.watch(recent).catch(() => undefined);
+      void useEditorStore.getState().loadProjectTabs(recent);
+      void get().refreshFileIndex();
     } catch (err) {
       console.warn('Could not restore recent folder', err);
       api.settings.setRecentFolder(null).catch(() => undefined);
@@ -107,7 +117,8 @@ export const useFileStore = create<FileState>((set, get) => ({
       await api.fs.unwatch(rootPath).catch(() => undefined);
       await api.settings.setRecentFolder(null).catch(() => undefined);
     }
-    set({ rootPath: null, rootName: '', tree: [], expanded: {}, loading: {} });
+    useEditorStore.getState().closeAllTabs();
+    set({ rootPath: null, rootName: '', tree: [], expanded: {}, loading: {}, fileIndex: [] });
   },
 
   toggleExpand: async (path) => {
@@ -160,5 +171,18 @@ export const useFileStore = create<FileState>((set, get) => ({
     set((state) => ({
       tree: updateNodeChildren(state.tree, rootPath, entriesToNodes(entries)),
     }));
+    void get().refreshFileIndex();
+  },
+
+  refreshFileIndex: async () => {
+    const api = window.electronAPI;
+    const { rootPath } = get();
+    if (!api || !rootPath || !api.fs.listFiles) return;
+    try {
+      const files = await api.fs.listFiles(rootPath);
+      set({ fileIndex: files });
+    } catch (err) {
+      console.warn('Failed to build file index', err);
+    }
   },
 }));

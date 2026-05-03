@@ -2,17 +2,23 @@
 
 import { GitBranch, Bell, Check, AlertCircle } from 'lucide-react';
 import { useEditorStore } from '@/stores/editorStore';
+import { useGitStore } from '@/stores/gitStore';
 
 export function StatusBar() {
   const activeTab = useEditorStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
   const lines = activeTab?.content.split('\n').length ?? 0;
+  const { status, isRepo } = useGitStore();
+
+  const currentBranch = status?.current || (isRepo ? 'main' : null);
 
   return (
     <footer className="flex h-6 items-center justify-between bg-ide-statusbar px-2 text-[11px] text-white">
       <div className="flex items-center gap-3">
-        <span className="flex items-center gap-1">
-          <GitBranch size={12} /> main
-        </span>
+        {currentBranch && (
+          <span className="flex items-center gap-1">
+            <GitBranch size={12} /> {currentBranch}
+          </span>
+        )}
         <span className="flex items-center gap-1">
           <Check size={12} /> 0
         </span>

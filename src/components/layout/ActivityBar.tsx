@@ -1,6 +1,6 @@
 'use client';
 
-import { Files, Search, GitBranch, Bug, Package, MessageSquare, Settings } from 'lucide-react';
+import { Files, Search, GitBranch, Bug, Package, MessageSquare, Settings, Terminal } from 'lucide-react';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { cn } from '@/lib/utils';
 
@@ -9,8 +9,10 @@ interface ActivityBarProps {
   onChange: (id: string) => void;
   onToggleChat: () => void;
   onToggleFiles: () => void;
+  onToggleTerminal: () => void;
   showChatPanel: boolean;
   showFileTree: boolean;
+  showTerminal: boolean;
 }
 
 interface ActivityBarItem {
@@ -27,9 +29,10 @@ const items: ActivityBarItem[] = [
   { id: 'debug', icon: Bug, label: 'Run & Debug' },
   { id: 'extensions', icon: Package, label: 'Extensions' },
   { id: 'toggle-chat', icon: MessageSquare, label: 'Toggle Chat Panel', isToggle: true },
+  { id: 'toggle-terminal', icon: Terminal, label: 'Toggle Terminal', isToggle: true },
 ];
 
-export function ActivityBar({ active, onChange, onToggleChat, onToggleFiles, showChatPanel, showFileTree }: ActivityBarProps) {
+export function ActivityBar({ active, onChange, onToggleChat, onToggleFiles, onToggleTerminal, showChatPanel, showFileTree, showTerminal }: ActivityBarProps) {
   const openSettings = useSettingsStore((s) => s.openSettings);
 
   return (
@@ -40,10 +43,12 @@ export function ActivityBar({ active, onChange, onToggleChat, onToggleFiles, sho
           const isActive = active === item.id;
           const isToggleActive = 
             (item.id === 'toggle-chat' && showChatPanel) ||
-            (item.id === 'toggle-files' && showFileTree);
+            (item.id === 'toggle-files' && showFileTree) ||
+            (item.id === 'toggle-terminal' && showTerminal);
           const handleToggle = () => {
             if (item.id === 'toggle-chat') onToggleChat();
             else if (item.id === 'toggle-files') onToggleFiles();
+            else if (item.id === 'toggle-terminal') onToggleTerminal();
             else onChange(item.id);
           };
           return (

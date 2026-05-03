@@ -2,8 +2,20 @@ import { app, ipcMain } from 'electron';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
+interface PersistedTab {
+  path: string;
+  name: string;
+  language: string;
+}
+
+interface PersistedProjectTabs {
+  tabs: PersistedTab[];
+  activeTabPath: string | null;
+}
+
 interface PersistedSettings {
   recentFolder?: string;
+  projectTabs?: Record<string, PersistedProjectTabs>;
   ui?: {
     sidebarWidth?: number;
     fileTreeIconSize?: number;
@@ -19,7 +31,6 @@ interface PersistedSettings {
     apiKey?: string;
     baseUrl?: string;
     model?: string;
-    temperature?: number;
   };
 }
 
@@ -89,4 +100,27 @@ export function registerSettingsHandlers(): void {
     await save(s);
     return true;
   });
+
+  ipcMain.handle('settings:getProjectTabs', async (_event, rootPath: string) => {
+    const s = await load();
+    const entry = s.projectTabs?.[rootPath];
+    if (!entry) return { tabs: [], activeTabPath: null };
+    return entry;
+  });
+
+  ipcMain.handle(
+    'settings:setProjectTabs',
+    async (_event, rootPath: string, payload: PersistedProjectTabs) => {
+      const s = await load();
+      const next = { ...(s.projectTabs ?? {}) };
+      if (!payload || payload.tabs.length === 0) {
+        delete next[rootPath];
+      } else {
+        next[rootPath] = payload;
+      }
+      s.projectTabs = next;
+      await save(s);
+      return true;
+    },
+  );
 }

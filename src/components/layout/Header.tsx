@@ -3,7 +3,11 @@
 import { Settings, Minus, Square, X, Code2 } from 'lucide-react';
 import { useSettingsStore } from '@/stores/settingsStore';
 
-export function Header() {
+interface HeaderProps {
+  onToggleTerminal?: () => void;
+}
+
+export function Header({ onToggleTerminal }: HeaderProps) {
   const openSettings = useSettingsStore((s) => s.openSettings);
 
   const minimize = () => window.electronAPI?.window.minimize();
@@ -18,7 +22,7 @@ export function Header() {
       </div>
 
       <nav className="titlebar-no-drag flex items-center gap-4 text-xs text-ide-text">
-        {['File', 'Edit', 'View', 'Run', 'Terminal', 'Help'].map((m) => (
+        {['File', 'Edit', 'View', 'Run'].map((m) => (
           <button
             key={m}
             className="rounded px-2 py-1 hover:bg-ide-hover"
@@ -27,6 +31,19 @@ export function Header() {
             {m}
           </button>
         ))}
+        <button
+          onClick={onToggleTerminal}
+          className="rounded px-2 py-1 hover:bg-ide-hover"
+          type="button"
+        >
+          Terminal
+        </button>
+        <button
+          className="rounded px-2 py-1 hover:bg-ide-hover"
+          type="button"
+        >
+          Help
+        </button>
       </nav>
 
       <div className="titlebar-no-drag flex items-center">

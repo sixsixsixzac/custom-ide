@@ -16,6 +16,33 @@ export interface FsChangeEvent {
   path: string;
 }
 
+export interface GitStatusResult {
+  current: string;
+  tracking: string | null;
+  ahead: number;
+  behind: number;
+  files: GitFile[];
+}
+
+export interface GitFile {
+  path: string;
+  index: string;
+  working_tree: string;
+}
+
+export interface GitBranch {
+  name: string;
+  current: boolean;
+  remote: string | null;
+}
+
+export interface GitCommit {
+  hash: string;
+  message: string;
+  author: string;
+  date: string;
+}
+
 const api = {
   getVersion: (): Promise<string> => ipcRenderer.invoke('app:getVersion'),
   window: {
@@ -28,6 +55,8 @@ const api = {
       ipcRenderer.invoke('fs:openFolder'),
     readDir: (dirPath: string): Promise<DirEntry[]> =>
       ipcRenderer.invoke('fs:readDir', dirPath),
+    listFiles: (rootPath: string): Promise<string[]> =>
+      ipcRenderer.invoke('fs:listFiles', rootPath),
     readFile: (filePath: string): Promise<string> =>
       ipcRenderer.invoke('fs:readFile', filePath),
     writeFile: (filePath: string, content: string): Promise<boolean> =>
@@ -57,6 +86,19 @@ const api = {
       ipcRenderer.invoke('settings:getAI'),
     setAI: (ai: Record<string, unknown>): Promise<boolean> =>
       ipcRenderer.invoke('settings:setAI', ai),
+    getProjectTabs: (
+      rootPath: string,
+    ): Promise<{
+      tabs: Array<{ path: string; name: string; language: string }>;
+      activeTabPath: string | null;
+    }> => ipcRenderer.invoke('settings:getProjectTabs', rootPath),
+    setProjectTabs: (
+      rootPath: string,
+      payload: {
+        tabs: Array<{ path: string; name: string; language: string }>;
+        activeTabPath: string | null;
+      },
+    ): Promise<boolean> => ipcRenderer.invoke('settings:setProjectTabs', rootPath, payload),
   },
   terminal: {
     create: (options: { id: string; cwd?: string; cols?: number; rows?: number }): Promise<boolean> =>
@@ -79,6 +121,122 @@ const api = {
       ipcRenderer.on(channel, listener);
       return () => ipcRenderer.off(channel, listener);
     },
+  },
+  ai: {
+    stream: (req: {
+      id: string;
+      provider: string;
+      apiKey: string;
+      baseUrl: string;
+      model: string;
+      effort?: 'low' | 'medium' | 'high' | 'extra-high' | 'max';
+      mode?: 'agent' | 'ask' | 'plan';
+      rootPath?: string | null;
+      messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
+    }): Promise<boolean> => ipcRenderer.invoke('ai:stream', req),
+    abort: (id: string): Promise<boolean> => ipcRenderer.invoke('ai:stream:abort', id),
+    answerQuestion: (toolCallId: string, answer: string[]): Promise<boolean> =>
+      ipcRenderer.invoke('ai:question:answer', { toolCallId, answer }),
+    onData: (id: string, cb: (data: string) => void): (() => void) => {
+      const channel = `ai:stream:data:${id}`;
+      const listener = (_e: IpcRendererEvent, data: string) => cb(data);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+    onUsage: (
+      id: string,
+      cb: (u: {
+        inputTokens: number;
+        outputTokens: number;
+        cacheCreationTokens?: number;
+        cacheReadTokens?: number;
+      }) => void,
+    ): (() => void) => {
+      const channel = `ai:stream:usage:${id}`;
+      const listener = (
+        _e: IpcRendererEvent,
+        u: {
+          inputTokens: number;
+          outputTokens: number;
+          cacheCreationTokens?: number;
+          cacheReadTokens?: number;
+        },
+      ) => cb(u);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+    onToolStart: (
+      id: string,
+      cb: (p: { toolCallId: string; name: string; input: unknown }) => void,
+    ): (() => void) => {
+      const channel = `ai:stream:tool:start:${id}`;
+      const listener = (
+        _e: IpcRendererEvent,
+        p: { toolCallId: string; name: string; input: unknown },
+      ) => cb(p);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+    onToolEnd: (
+      id: string,
+      cb: (p: {
+        toolCallId: string;
+        content: string;
+        isError?: boolean;
+        previousContent?: string | null;
+      }) => void,
+    ): (() => void) => {
+      const channel = `ai:stream:tool:end:${id}`;
+      const listener = (
+        _e: IpcRendererEvent,
+        p: {
+          toolCallId: string;
+          content: string;
+          isError?: boolean;
+          previousContent?: string | null;
+        },
+      ) => cb(p);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+    onEnd: (id: string, cb: () => void): (() => void) => {
+      const channel = `ai:stream:end:${id}`;
+      const listener = () => cb();
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+    onError: (id: string, cb: (message: string) => void): (() => void) => {
+      const channel = `ai:stream:error:${id}`;
+      const listener = (_e: IpcRendererEvent, message: string) => cb(message);
+      ipcRenderer.on(channel, listener);
+      return () => ipcRenderer.off(channel, listener);
+    },
+  },
+  git: {
+    isRepo: (repoPath: string): Promise<boolean> =>
+      ipcRenderer.invoke('git:isRepo', repoPath),
+    status: (repoPath: string): Promise<GitStatusResult> =>
+      ipcRenderer.invoke('git:status', repoPath),
+    branches: (repoPath: string): Promise<GitBranch[]> =>
+      ipcRenderer.invoke('git:branches', repoPath),
+    commits: (repoPath: string, limit?: number): Promise<GitCommit[]> =>
+      ipcRenderer.invoke('git:commits', repoPath, limit),
+    stage: (repoPath: string, files: string[]): Promise<boolean> =>
+      ipcRenderer.invoke('git:stage', repoPath, files),
+    unstage: (repoPath: string, files: string[]): Promise<boolean> =>
+      ipcRenderer.invoke('git:unstage', repoPath, files),
+    commit: (repoPath: string, message: string): Promise<boolean> =>
+      ipcRenderer.invoke('git:commit', repoPath, message),
+    push: (repoPath: string, remote?: string, branch?: string): Promise<boolean> =>
+      ipcRenderer.invoke('git:push', repoPath, remote, branch),
+    pull: (repoPath: string, remote?: string, branch?: string): Promise<boolean> =>
+      ipcRenderer.invoke('git:pull', repoPath, remote, branch),
+    checkout: (repoPath: string, branch: string): Promise<boolean> =>
+      ipcRenderer.invoke('git:checkout', repoPath, branch),
+    createBranch: (repoPath: string, branch: string, checkout?: boolean): Promise<boolean> =>
+      ipcRenderer.invoke('git:createBranch', repoPath, branch, checkout),
+    discard: (repoPath: string, files: string[]): Promise<boolean> =>
+      ipcRenderer.invoke('git:discard', repoPath, files),
   },
 };
 

@@ -1,5 +1,6 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron';
 import * as fs from 'fs/promises';
+import { Dirent } from 'fs';
 import * as path from 'path';
 import chokidar, { FSWatcher } from 'chokidar';
 
@@ -27,6 +28,46 @@ async function readDirectory(dirPath: string): Promise<DirEntry[]> {
   return result;
 }
 
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.next',
+  '.turbo',
+  '.cache',
+  'out',
+  'dist',
+  'build',
+  '.vscode',
+  '.idea',
+]);
+
+const LIST_FILES_MAX = 5000;
+
+async function walkFiles(
+  root: string,
+  dir: string,
+  out: string[],
+): Promise<void> {
+  if (out.length >= LIST_FILES_MAX) return;
+  let entries: Dirent[];
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    if (out.length >= LIST_FILES_MAX) return;
+    if (e.name.startsWith('.') && e.name !== '.env') continue;
+    if (e.isDirectory() && IGNORED_DIRS.has(e.name)) continue;
+    const abs = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      await walkFiles(root, abs, out);
+    } else if (e.isFile()) {
+      out.push(path.relative(root, abs).split(path.sep).join('/'));
+    }
+  }
+}
+
 export function registerFileSystemHandlers(): void {
   ipcMain.handle('fs:openFolder', async (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -42,6 +83,13 @@ export function registerFileSystemHandlers(): void {
 
   ipcMain.handle('fs:readDir', async (_event, dirPath: string) => {
     return readDirectory(dirPath);
+  });
+
+  ipcMain.handle('fs:listFiles', async (_event, rootPath: string) => {
+    const out: string[] = [];
+    await walkFiles(rootPath, rootPath, out);
+    out.sort((a, b) => a.localeCompare(b));
+    return out;
   });
 
   ipcMain.handle('fs:readFile', async (_event, filePath: string) => {

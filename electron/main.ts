@@ -3,6 +3,8 @@ import * as path from 'path';
 import { registerFileSystemHandlers, disposeFileSystemWatchers } from './ipc/fileSystem';
 import { registerTerminalHandlers, disposeAllTerminals } from './ipc/terminal';
 import { registerSettingsHandlers } from './ipc/settings';
+import { registerAIChatHandlers, disposeAIChatHandlers } from './ipc/aiChat';
+import { registerGitHandlers } from './ipc/git';
 
 const isDev = !app.isPackaged;
 
@@ -54,6 +56,8 @@ app.whenReady().then(() => {
   registerFileSystemHandlers();
   registerTerminalHandlers();
   registerSettingsHandlers();
+  registerAIChatHandlers();
+  registerGitHandlers();
   createWindow();
 
   app.on('activate', () => {
@@ -67,6 +71,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', async () => {
   disposeAllTerminals();
+  disposeAIChatHandlers();
   await disposeFileSystemWatchers();
 });
 

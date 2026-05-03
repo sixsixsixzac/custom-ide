@@ -38,6 +38,8 @@ const path = __importStar(require("path"));
 const fileSystem_1 = require("./ipc/fileSystem");
 const terminal_1 = require("./ipc/terminal");
 const settings_1 = require("./ipc/settings");
+const aiChat_1 = require("./ipc/aiChat");
+const git_1 = require("./ipc/git");
 const isDev = !electron_1.app.isPackaged;
 // Silence harmless Chromium DevTools warnings (Autofill.enable / Autofill.setAddresses)
 // that are emitted as ERROR:CONSOLE noise in dev. These come from devtools' own CDP
@@ -80,6 +82,8 @@ electron_1.app.whenReady().then(() => {
     (0, fileSystem_1.registerFileSystemHandlers)();
     (0, terminal_1.registerTerminalHandlers)();
     (0, settings_1.registerSettingsHandlers)();
+    (0, aiChat_1.registerAIChatHandlers)();
+    (0, git_1.registerGitHandlers)();
     createWindow();
     electron_1.app.on('activate', () => {
         if (electron_1.BrowserWindow.getAllWindows().length === 0)
@@ -92,6 +96,7 @@ electron_1.app.on('window-all-closed', () => {
 });
 electron_1.app.on('before-quit', async () => {
     (0, terminal_1.disposeAllTerminals)();
+    (0, aiChat_1.disposeAIChatHandlers)();
     await (0, fileSystem_1.disposeFileSystemWatchers)();
 });
 // Placeholder IPC handlers (UI-only phase)

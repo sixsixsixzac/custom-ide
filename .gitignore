@@ -10,3 +10,4 @@ electron/**/*.js.map
 
 *.claude
 *.env
+graphify-out
