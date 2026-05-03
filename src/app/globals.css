@@ -1,0 +1,69 @@
+@import '@xterm/xterm/css/xterm.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* xterm needs user-select to capture keyboard / show selection */
+.xterm,
+.xterm * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+:root {
+  --ide-bg: #1e1e1e;
+  --ide-panel: #252526;
+  --ide-sidebar: #252526;
+  --ide-activitybar: #333333;
+  --ide-border: #3c3c3c;
+  --ide-accent: #007acc;
+  --ide-text: #cccccc;
+  --ide-muted: #858585;
+  --ide-hover: #2a2d2e;
+  --ide-selected: #37373d;
+  --ide-tabActive: #1e1e1e;
+  --ide-tabInactive: #2d2d2d;
+  --ide-statusbar: #007acc;
+  --ide-terminal: #1e1e1e;
+}
+
+html,
+body,
+#__next {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--ide-bg);
+  color: var(--ide-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  user-select: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ide-border);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ide-selected);
+}
+
+.titlebar-drag {
+  -webkit-app-region: drag;
+}
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
