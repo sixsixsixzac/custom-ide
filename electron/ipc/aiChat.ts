@@ -57,20 +57,6 @@ function logError(id: string, msg: string, extra?: unknown): void {
   }
 }
 
-const BODY_LOG_LIMIT = 4000;
-
-function logBody(id: string, body: string): void {
-  const len = body.length;
-  if (len <= BODY_LOG_LIMIT) {
-    console.log(`${TAG} ${ts()} [${shortId(id)}] response body (${len} chars):\n${body}`);
-  } else {
-    const head = body.slice(0, BODY_LOG_LIMIT);
-    console.log(
-      `${TAG} ${ts()} [${shortId(id)}] response body (${len} chars, first ${BODY_LOG_LIMIT}):\n${head}\n…[${len - BODY_LOG_LIMIT} more chars truncated]`,
-    );
-  }
-}
-
 function trimSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
@@ -345,9 +331,14 @@ async function streamOnce(
         stopReason = json.delta.stop_reason;
       }
       const u = json?.usage;
-      if (u?.output_tokens != null) {
+      if (u != null) {
         sawUsage = true;
-        usage.outputTokens = u.output_tokens;
+        if (u.output_tokens != null) usage.outputTokens = u.output_tokens;
+        if (u.input_tokens != null) usage.inputTokens += u.input_tokens;
+        if (u.cache_creation_input_tokens != null)
+          usage.cacheCreationTokens = (usage.cacheCreationTokens ?? 0) + u.cache_creation_input_tokens;
+        if (u.cache_read_input_tokens != null)
+          usage.cacheReadTokens = (usage.cacheReadTokens ?? 0) + u.cache_read_input_tokens;
       }
     } else if (json.type === 'message_stop') {
       logInfo(

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { providerModels } from '@/lib/providerModels';
 import type { AISettings, UISettings } from '@/types';
 
+console.log('⚙️ [STORE] Settings store initializing...');
+
 interface SettingsState {
   ai: AISettings;
   ui: UISettings;
@@ -50,23 +52,38 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   openSettings: () => set({ isSettingsOpen: true }),
   closeSettings: () => set({ isSettingsOpen: false }),
   hydrate: async () => {
-    if (get().isHydrated) return;
+    console.log('💾 [STORE] Settings hydration started...');
+    
+    if (get().isHydrated) {
+      console.log('✅ [STORE] Settings already hydrated, skipping...');
+      return;
+    }
+    
     if (typeof window === 'undefined' || !window.electronAPI) {
+      console.log('⚠️ [STORE] Electron API not available, using defaults...');
       set({ isHydrated: true });
       return;
     }
+    
     try {
+      console.log('📡 [STORE] Fetching persisted settings from Electron...');
       const [persistedUI, persistedAI] = await Promise.all([
         window.electronAPI.settings.getUI?.() ?? Promise.resolve({}),
         window.electronAPI.settings.getAI?.() ?? Promise.resolve({}),
       ]);
+      
+      console.log('📊 [STORE] Persisted UI settings:', persistedUI);
+      console.log('🤖 [STORE] Persisted AI settings:', persistedAI);
+      
       set((state) => ({
         ui: { ...state.ui, ...(persistedUI as Partial<UISettings>) },
         ai: sanitizeAI(persistedAI as Partial<AISettings>, state.ai),
         isHydrated: true,
       }));
+      
+      console.log('✅ [STORE] Settings hydration completed successfully');
     } catch (error) {
-      console.error('Failed to hydrate settings:', error);
+      console.error('❌ [STORE] Failed to hydrate settings:', error);
       set({ isHydrated: true });
     }
   },

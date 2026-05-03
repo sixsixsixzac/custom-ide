@@ -14,7 +14,10 @@ import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { applyTheme } from '@/lib/themes';
 
+console.log('🏠 [NEXT.JS] Page component initializing...');
+
 export default function HomePage() {
+  console.log('🖼️ [NEXT.JS] HomePage component rendering...');
   const [activeView, setActiveView] = useState<string>('files');
   const sidebarWidth = useSettingsStore((s) => s.ui.sidebarWidth);
   const theme = useSettingsStore((s) => s.ui.theme);
@@ -25,27 +28,35 @@ export default function HomePage() {
   const hydrate = useSettingsStore((s) => s.hydrate);
 
   useEffect(() => {
+    console.log('💾 [NEXT.JS] Settings hydration effect triggered...');
     void hydrate();
   }, [hydrate]);
 
   useEffect(() => {
+    console.log('🎨 [NEXT.JS] Theme changed to:', theme);
     applyTheme(theme);
   }, [theme]);
 
   useEffect(() => {
+    console.log('⌨️ [NEXT.JS] Setting up keyboard shortcuts...');
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === 'b') {
         e.preventDefault();
+        console.log('🔄 [NEXT.JS] Toggle file tree (Ctrl+B)');
         setUI({ showFileTree: !showFileTree });
       }
       if (e.ctrlKey && e.key === '`') {
         e.preventDefault();
+        console.log('🔄 [NEXT.JS] Toggle terminal (Ctrl+`)');
         setUI({ showTerminal: !showTerminal });
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      console.log('🧹 [NEXT.JS] Cleaning up keyboard shortcuts...');
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [showFileTree, showTerminal, setUI]);
 
   return (
@@ -96,7 +107,7 @@ export default function HomePage() {
           {showChatPanel && <PanelResizeHandle className="w-px bg-ide-border transition-colors hover:bg-ide-accent" />}
 
           {showChatPanel && (
-            <Panel id="chat" order={3} defaultSize={26} minSize={15} maxSize={45}>
+            <Panel id="chat" order={3} defaultSize={26} minSize={20} maxSize={45}>
               <ChatPanel />
             </Panel>
           )}

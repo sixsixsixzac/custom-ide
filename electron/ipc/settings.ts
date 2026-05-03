@@ -58,6 +58,8 @@ async function save(next: PersistedSettings): Promise<void> {
 }
 
 export function registerSettingsHandlers(): void {
+  console.log('⚙️ [IPC] Registering settings handlers...');
+  
   ipcMain.handle('settings:getRecentFolder', async () => {
     const s = await load();
     if (!s.recentFolder) return null;
@@ -123,4 +125,6 @@ export function registerSettingsHandlers(): void {
       return true;
     },
   );
+  
+  console.log('✅ [IPC] Settings handlers registered successfully');
 }

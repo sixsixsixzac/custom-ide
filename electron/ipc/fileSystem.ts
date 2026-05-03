@@ -69,7 +69,10 @@ async function walkFiles(
 }
 
 export function registerFileSystemHandlers(): void {
+  console.log('📁 [IPC] Registering file system handlers...');
+  
   ipcMain.handle('fs:openFolder', async (event) => {
+    console.log('📂 [IPC] fs:openFolder called');
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win) return null;
     const result = await dialog.showOpenDialog(win, {
@@ -132,9 +135,13 @@ export function registerFileSystemHandlers(): void {
     }
     return true;
   });
+  
+  console.log('✅ [IPC] File system handlers registered successfully');
 }
 
 export async function disposeFileSystemWatchers(): Promise<void> {
+  console.log('🧹 [IPC] Disposing file system watchers...');
   await Promise.all([...watchers.values()].map((w) => w.close()));
   watchers.clear();
+  console.log('✅ [IPC] File system watchers disposed');
 }

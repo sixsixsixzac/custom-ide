@@ -1,5 +1,20 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 
+console.log('[PRELOAD] boot: preload.ts loading');
+
+const w = globalThis as unknown as {
+  addEventListener: (type: string, cb: (e: unknown) => void) => void;
+};
+w.addEventListener('error', (e: unknown) => {
+  const ev = e as { message?: string; filename?: string; lineno?: number; error?: { stack?: string } };
+  console.log('[PRELOAD] window.error:', ev.message, 'at', ev.filename + ':' + ev.lineno, ev.error?.stack);
+});
+w.addEventListener('unhandledrejection', (e: unknown) => {
+  const ev = e as { reason?: unknown };
+  const reason = ev.reason as { stack?: string } | undefined;
+  console.log('[PRELOAD] unhandledrejection:', String(ev.reason), reason?.stack);
+});
+
 export interface DirEntry {
   name: string;
   path: string;
@@ -241,5 +256,6 @@ const api = {
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);
+console.log('[PRELOAD] exposed electronAPI on window');
 
 export type ElectronAPI = typeof api;

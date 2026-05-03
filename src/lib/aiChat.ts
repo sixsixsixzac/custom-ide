@@ -141,14 +141,30 @@ async function streamAnthropic(opts: StreamChatOptions): Promise<void> {
   });
   await ensureOk(response);
 
+  const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
+
   for await (const data of iterateSse(response, signal)) {
     if (!data || data === '[DONE]') continue;
     try {
       const json = JSON.parse(data);
-      if (json.type === 'content_block_delta') {
+      if (json.type === 'message_start') {
+        const u = json?.message?.usage;
+        if (u) {
+          usage.inputTokens = u.input_tokens ?? 0;
+          usage.outputTokens = u.output_tokens ?? 0;
+          if (u.cache_creation_input_tokens != null)
+            usage.cacheCreationTokens = u.cache_creation_input_tokens;
+          if (u.cache_read_input_tokens != null)
+            usage.cacheReadTokens = u.cache_read_input_tokens;
+        }
+      } else if (json.type === 'content_block_delta') {
         const text = json?.delta?.text;
         if (typeof text === 'string' && text) onDelta(text);
+      } else if (json.type === 'message_delta') {
+        const u = json?.usage;
+        if (u?.output_tokens != null) usage.outputTokens = u.output_tokens;
       } else if (json.type === 'message_stop') {
+        opts.onUsage?.(usage);
         return;
       } else if (json.type === 'error') {
         throw new Error(json?.error?.message || 'Anthropic stream error');
@@ -157,6 +173,7 @@ async function streamAnthropic(opts: StreamChatOptions): Promise<void> {
       if (e instanceof Error && e.message.startsWith('Anthropic')) throw e;
     }
   }
+  opts.onUsage?.(usage);
 }
 
 export async function streamChat(opts: StreamChatOptions): Promise<void> {

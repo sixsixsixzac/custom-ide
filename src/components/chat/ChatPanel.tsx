@@ -806,7 +806,7 @@ export function ChatPanel() {
                   ))}
                 </div>
               )}
-              {(m.content || m.role === 'user' || !m.toolCalls?.length) && (
+              {(m.content || m.role === 'user' || !m.toolCalls?.length) && !(m.role === 'assistant' && !m.content && isLoading) && (
                 <div
                   className={cn(
                     'rounded-lg px-3 py-2 leading-relaxed',
@@ -819,15 +819,11 @@ export function ChatPanel() {
                   {m.role === 'assistant' ? (
                     m.content ? (
                       <MarkdownMessage content={m.content} />
-                    ) : isLoading ? (
-                      '…'
                     ) : (
                       ''
                     )
                   ) : m.content ? (
                     <UserMessage content={m.content} />
-                  ) : isLoading ? (
-                    '…'
                   ) : (
                     ''
                   )}
